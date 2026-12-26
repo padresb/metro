@@ -4,6 +4,17 @@ mod clock;
 mod book;
 mod player;
 mod view;
+mod help;
+
+pub const SUBTITLE: &str = "Practice timing and layered rhythms";
+pub const GUIDE: &[(&str, &str)] = &[
+    ("Find the beat", "Tap the large number in time with a song. Keep tapping to refine the tempo. At 60 beats per minute (BPM), each beat lasts one second."),
+    ("Play along", "Press Start and follow the numbered beats. Drag the slider to change speed. For silent practice, try Haptics only with touch signals enabled."),
+    ("Shape a bar", "Open Rhythm to set how many beats repeat. Tap a beat number to cycle through accent, rest and regular."),
+    ("Subdivide each beat", "Try Triplets. Count three evenly spaced clicks per beat while keeping the same tempo."),
+    ("Try two rhythms", "Select 3:2. Three high beats and two low clicks fill the same span. Listen for the moment they meet again."),
+    ("Save a pattern", "Open Setlists, pick a list and tap Save current tempo. Tap the entry later to recall its rhythm."),
+];
 
 use std::{io, path::Path, sync::mpsc::RecvTimeoutError, time::{Duration,Instant}};
 use violet::{device, faceplate::Typography, Screen};
@@ -22,6 +33,7 @@ enum Action {
 }
 
 struct App {
+    guide: help::Guide,
     book: Book,
     storage: Storage,
     page: Page,
@@ -42,6 +54,7 @@ impl App {
     fn open(data: &Path) -> Self {
         let (storage,book) = Storage::open(data);
         Self {
+            guide: help::Guide::default(),
             book, storage, page: Page::Tempo, playing: false, pressed: None,
             preview: None, taps: Taps::default(), start: Instant::now(),
             beat: None, strike: None, low: None, confirm: None, message: String::new(), until: None,
@@ -148,10 +161,19 @@ impl App {
     fn touch(&mut self, event: &violet::Event) -> bool {
         use device::{TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP};
         if event.kind == device::LIFECYCLE {
+            self.guide.cancel_touch();
             self.pressed = None;
             self.preview = None;
             if event.value == device::FOCUS_LOST { self.playing = false; }
             return event.focus_gained();
+        }
+        if self.guide.handle(event, self.page == Page::Tempo && self.pressed.is_none()) {
+            if self.guide.open() {
+                self.playing = false;
+                self.taps = Taps::default();
+                self.clear();
+            }
+            return true;
         }
         if !matches!(event.kind,TOUCH_DOWN|TOUCH_MOVE|TOUCH_UP) { return false; }
         let hit = view::hit(self,event.x/2,event.y/2);
@@ -202,13 +224,15 @@ fn main() -> io::Result<()> {
         }
         for pulse in player.updates() { dirty |= app.feedback(pulse); }
         dirty |= app.expire();
+        dirty |= app.guide.tick();
         if dirty {
             view::draw(&app,&mut canvas,&fonts);
+            app.guide.draw(&mut canvas, &fonts);
             screen.show_all(&canvas);
         }
         let wait = if app.playing { Duration::from_millis(16) }
             else { app.until.map_or(Duration::from_secs(3600), |t| t.saturating_duration_since(Instant::now())) };
-        dirty = match events.recv_timeout(wait) {
+        dirty = match events.recv_timeout(app.guide.wait(wait)) {
             Ok(e) if e.kind == device::LIFECYCLE && e.value == device::QUIT => break,
             Ok(e) => app.touch(&e),
             Err(RecvTimeoutError::Timeout) => false,

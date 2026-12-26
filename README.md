@@ -1,8 +1,24 @@
 # Metronome for VioletOS
 
+**Practice timing and layered rhythms.**
+
+Tap the **ⓘ** button at the top right of the main screen for a short guide with examples. Scroll to read more. Tap Back or swipe right from the left edge to return.
+
+<img src="preview.png" width="245" alt="Metronome in Violet Agent Preview"> <img src="guide.png" width="245" alt="First steps in the Metronome guide">
+
+[Download v0.2.0](https://github.com/padresb/metro/releases/tag/v0.2.0) · [VioletOS mission #193](https://github.com/Immortal-Protocols/VioletOS/issues/193)
+
+The two screens above are from the AArch64 build in Violet Agent Preview. All 16 host tests passed. The guide works offline and requires no additional permissions.
+
+## Get started
+
 Tap anywhere on the large tempo tile twice to set the pace. Keep tapping to refine it. Press **Start** to follow the numbered beat marker. The dots beside **Tap tempo** flash on each main click, with a larger flash for accents.
 
+<details><summary>Earlier examples from v0.1.0</summary>
+
 <img src="playing.png" width="295" alt="108 BPM tempo target with the second beat highlighted and a low pulse lit"> <img src="rhythm.png" width="295" alt="Accent pattern, triplet subdivisions and a three-against-two diagram">
+
+</details>
 
 ## Set the pulse
 
@@ -29,7 +45,7 @@ cargo test --offline -p metro
 
 Use the packaged file from the build so it includes the `audio-out` manifest. No microphone or network access is requested.
 
-The 12 host tests include ten-minute sample-offset checks at all 281 integer tempos, a full ten-minute PCM render at 137 BPM with triplets, split-buffer continuity, ratio alignment, silent mode, tap filtering and setlist recovery. Set `METRO_FRAMES` to an existing absolute directory to capture the 720 × 1600 host-rendered screens during testing.
+The host tests include ten-minute sample-offset checks at all 281 integer tempos, a full ten-minute PCM render at 137 BPM with triplets, split-buffer continuity, ratio alignment, silent mode, tap filtering and setlist recovery. Set `METRO_FRAMES` to an existing absolute directory to capture the 720 × 1600 host-rendered screens during testing.
 
 The AArch64 package passed Violet’s build checks. Host tests exercise generated samples in memory. Speaker latency, interruptions, vibration timing and touch response still need a physical device.
 

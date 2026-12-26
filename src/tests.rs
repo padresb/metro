@@ -197,7 +197,7 @@ fn main_target_registers_one_tap_per_touch_and_sets_are_independent() {
     assert!(app.playing);
     touch(&mut app,260,475,0);
     assert!(app.book.silent);
-    touch(&mut app,320,52,0);
+    touch(&mut app,180,549,0);
     assert_eq!(app.page,Page::Rhythm);
     touch(&mut app,205,369,0);
     touch(&mut app,150,489,0);
@@ -286,4 +286,23 @@ fn render_pages() {
             fs::write(Path::new(&output).join(format!("{name}.bmp")),data).unwrap();
         }
     }
+}
+
+#[test]
+fn guide_stops_playback_and_isolates_pattern_controls() {
+    let tmp = Tmp::new("guide");
+    let mut app = App::open(&tmp.0);
+    touch(&mut app,180,650,0);
+    assert!(app.playing);
+    touch(&mut app,334,50,0);
+    assert!(app.guide.open() && !app.playing);
+    touch(&mut app,317,394,0);
+    touch(&mut app,180,549,0);
+    assert_eq!(app.page,Page::Tempo);
+    assert_eq!(app.book,Book::default());
+    touch(&mut app,28,60,0);
+    assert!(!app.guide.open());
+    assert_eq!(app.page,Page::Tempo);
+    touch(&mut app,180,549,0);
+    assert_eq!(app.page,Page::Rhythm);
 }
